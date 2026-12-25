@@ -95,3 +95,7 @@ PLAIN mode means **no AirNgin application-layer AES**. MQTT is still protected w
 ## Validation status
 
 See [the compile matrix and hardware acceptance steps](VALIDATION.md).
+
+## [Try it yourself](examples/DualSwitch)
+
+Register ch1 and ch2 with on/off values. Turn both on, then turn ch1 off. ch2 stays on. State lives in RAM and resets on reboot.
