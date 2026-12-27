@@ -16,7 +16,8 @@ public:
                            airngin_event_handler_t eventHandler = nullptr,
                            void *userContext = nullptr,
                            const char *provisioningLabel = "Device",
-                           const char *provisioningPassword = CONFIG_AIRNGIN_PROVISIONING_PASSWORD);
+                           const char *provisioningPassword = CONFIG_AIRNGIN_PROVISIONING_PASSWORD,
+                           uint32_t mqttKeepAliveSeconds = 0);
 
     esp_err_t beginExternal(const char *serial,
                             const char *producerCode,
@@ -24,7 +25,8 @@ public:
                             airngin_command_handler_t commandHandler = nullptr,
                             airngin_event_handler_t eventHandler = nullptr,
                             void *userContext = nullptr,
-                            uint32_t reconnectDelayMs = CONFIG_AIRNGIN_EXTERNAL_RECONNECT_DELAY_MS);
+                            uint32_t reconnectDelayMs = CONFIG_AIRNGIN_EXTERNAL_RECONNECT_DELAY_MS,
+                            uint32_t mqttKeepAliveSeconds = 0);
 
     esp_err_t stop();
     esp_err_t end();

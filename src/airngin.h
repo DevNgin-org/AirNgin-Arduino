@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /** Version of the airngin_config_t layout understood by this header. */
-#define AIRNGIN_API_VERSION                   3U
+#define AIRNGIN_API_VERSION                   4U
 
 /** Upper bound accepted for airngin_config_t.external_reconnect_delay_ms. */
 #define AIRNGIN_EXTERNAL_RECONNECT_DELAY_MAX_MS 60000U
@@ -344,14 +344,17 @@ typedef struct {
     const airngin_cloud_credentials_t *cloud_credentials;
     /* ---- api_version >= 3 ---------------------------------------------------------- */
     /**
-     * EXTERNAL mode only (ignored in MANAGED_WIFI, whose 60 s restoration delay is unchanged):
+     * EXTERNAL mode only (ignored in MANAGED_WIFI, which uses its own restoration policy):
      * how long after the host reports "network up" - and after a credential replacement - AirNgin
      * waits before starting TLS/MQTT. It only avoids starting TLS in the same instant as the
      * notification; it is not a network-stabilization delay. 0 .. AIRNGIN_EXTERNAL_RECONNECT_DELAY_MAX_MS.
      * AIRNGIN_CONFIG_DEFAULT() uses CONFIG_AIRNGIN_EXTERNAL_RECONNECT_DELAY_MS (3000). A broker failure while the
-     * network is up keeps the normal 60 s MQTT back-off.
+     * network is up uses the MQTT back-off defined below.
      */
     uint32_t external_reconnect_delay_ms;
+    /** v4: 0 preserves ESP-MQTT defaults and 60 s retry. Explicit range 30..65535 seconds.
+     * Broker retries then wait 115% of KeepAlive, independent of initial network setup. */
+    uint32_t mqtt_keepalive_seconds;
 } airngin_config_t;
 
 /** Return the build-time defaults configured through Kconfig. */
@@ -499,7 +502,7 @@ esp_err_t airngin_report(const char *key, const char *value);
  *     is pending, are coalesced and return ESP_OK; they never extend the 120 s session.
  *   - The stored profile is never erased by this call. If no new valid profile is saved
  *     before the session times out, AirNgin resumes station mode with the stored profile
- *     (MQTT reconnects after the usual 60 s restoration delay). A device that has no valid
+ *     (MQTT reconnects after the configured restoration delay). A device that has no valid
  *     profile, or is in credential recovery, simply gets its panel (re)opened.
  *   - A successful provisioning still saves, waits the 3 s grace period and restarts.
  *   - Safe from any task, including the command and event callbacks.
@@ -523,7 +526,7 @@ esp_err_t airngin_request_provisioning(void);
  *   - Safe from any FreeRTOS task and from ESP-IDF event-loop callbacks. NOT ISR safe.
  *   - Going down loses command responses still in flight and discards queued unsent publishes
  *     (see airngin_publish()). After coming back, MQTT starts after the EXTERNAL reconnect delay
- *     (airngin_config_t.external_reconnect_delay_ms, default 3 s) - not the 60 s managed-Wi-Fi delay - and
+ *     (airngin_config_t.external_reconnect_delay_ms, default 3 s) - not the managed-Wi-Fi delay - and
  *     once the clock is trusted. A newer "up" replaces the hold of an older one, so a reconnect scheduled
  *     for an earlier "up" can never start a stale session.
  */
@@ -534,7 +537,7 @@ esp_err_t airngin_external_network_set_connected(bool connected);
  * The mirror of airngin_request_provisioning(): asynchronous, non-blocking, coalescing - it only records the request;
  * the owner task closes the HTTP server and SoftAP, emits PROVISIONING_CANCELLED then PROVISIONING_STOPPED and, if a
  * valid profile was stored when the panel opened, restores station mode with it (MQTT then returns through the normal
- * managed recovery: after the IP is back, plus the 60 s restoration delay; the MQTT start gate stays shut until then).
+ * managed recovery: after the IP is back, plus the configured restoration delay; the MQTT start gate stays shut until then).
  * Without a stored profile the device stays RUNNING and idle (network down, provisioning inactive); the panel reopens
  * only on a new airngin_request_provisioning() or a restart - it is never reopened automatically after a cancel.
  *

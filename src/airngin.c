@@ -47,6 +47,7 @@ typedef struct {
     airngin_profile cloud;      /* EXTERNAL mode credentials (copied); sensitive, zeroed on deinit */
     bool has_cloud;
     uint32_t external_reconnect_delay_ms;
+    uint32_t mqtt_keepalive_seconds;
 } airngin_runtime_config;
 
 static portMUX_TYPE ag_lock = portMUX_INITIALIZER_UNLOCKED;
@@ -94,8 +95,9 @@ static bool ag_valid_password(const char *password)
 /* Smallest struct_size that covers every field of the given API version. */
 static size_t ag_config_min_size(uint32_t api_version)
 {
-    /* v1 ends before cloud_credentials, v2 before external_reconnect_delay_ms, v3 is the full structure */
-    if (api_version >= 3U) return sizeof(airngin_config_t);
+    /* v1 ends before cloud_credentials, v2 before external_reconnect_delay_ms, v3 before mqtt_keepalive_seconds */
+    if (api_version >= 4U) return sizeof(airngin_config_t);
+    if (api_version == 3U) return offsetof(airngin_config_t, mqtt_keepalive_seconds);
     return api_version == 2U ? offsetof(airngin_config_t, external_reconnect_delay_ms)
                              : offsetof(airngin_config_t, cloud_credentials);
 }
@@ -202,6 +204,9 @@ esp_err_t airngin_init(const airngin_config_t *config)
             full.external_reconnect_delay_ms = CONFIG_AIRNGIN_EXTERNAL_RECONNECT_DELAY_MS;   /* older config: default */
         }
     }
+    if (full.api_version < 4U) full.mqtt_keepalive_seconds = 0;
+    if (full.mqtt_keepalive_seconds && (full.mqtt_keepalive_seconds < 30U || full.mqtt_keepalive_seconds > 65535U))
+        return ESP_ERR_INVALID_ARG;
     config = &full;
 
     if (config->network_mode != AIRNGIN_NETWORK_MANAGED_WIFI &&
@@ -243,6 +248,7 @@ esp_err_t airngin_init(const airngin_config_t *config)
         next.has_cloud = true;
     }
     next.external_reconnect_delay_ms = config->external_reconnect_delay_ms;
+    next.mqtt_keepalive_seconds = config->mqtt_keepalive_seconds;
     memcpy(next.serial, config->serial, AIRNGIN_SERIAL_LENGTH);
     next.serial[AIRNGIN_SERIAL_LENGTH] = '\0';
     memcpy(next.producer_code, config->producer_code, AIRNGIN_PRODUCER_LENGTH);
@@ -646,6 +652,14 @@ uint32_t airngin_internal_cloud_generation(void)
     const uint32_t generation = ag_cloud_generation;
     portEXIT_CRITICAL(&ag_lock);
     return generation;
+}
+
+uint32_t airngin_internal_keepalive_seconds(void)
+{
+    portENTER_CRITICAL(&ag_lock);
+    const uint32_t seconds = ag_config.mqtt_keepalive_seconds;
+    portEXIT_CRITICAL(&ag_lock);
+    return seconds;
 }
 
 uint32_t airngin_internal_external_reconnect_delay_ms(void)
