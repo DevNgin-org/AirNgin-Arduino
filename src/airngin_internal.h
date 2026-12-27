@@ -25,6 +25,7 @@ bool airngin_internal_cloud_profile(airngin_profile *out, uint32_t *generation);
 /* Credential generation: changes with every successful credential replacement. */
 uint32_t airngin_internal_cloud_generation(void);
 uint32_t airngin_internal_external_reconnect_delay_ms(void);
+uint32_t airngin_internal_keepalive_seconds(void);
 /* Owner task: record that the broker rejected / accepted credential generation `generation`.
  * Ignored if a newer generation was installed meanwhile. */
 void airngin_internal_credentials_rejected(uint32_t generation);

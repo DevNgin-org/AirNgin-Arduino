@@ -85,6 +85,8 @@ static bool mt_started, mt_running, mt_connected, mt_ready, mt_failed, mt_reject
 static bool mt_notice_ready, mt_notice_disconnected, mt_notice_rejected;
 static int mt_sub = -1;
 static int64_t mt_deadline, mt_next;
+/* Set by the transport owner before starting the MQTT client. */
+static int64_t mt_retry_us = 60000000LL;
 static char mt_in[MT_IN_TOPIC_CAPACITY], mt_out[MT_OUT_TOPIC_CAPACITY];
 static char mt_notify_center[MT_NOTIFY_TOPIC_CAPACITY], mt_notify_user[MT_NOTIFY_TOPIC_CAPACITY];
 static char mt_time_topic[2][MT_TIME_TOPIC_CAPACITY];   /* [AIRNGIN_TIME_SOURCE_UTC], [AIRNGIN_TIME_SOURCE_TEHRAN] */
@@ -971,6 +973,8 @@ static esp_err_t mt_open_client(const airngin_profile *profile)
     airngin_secure_zero(mt_broker, sizeof(mt_broker));          /* no remnant of a previous, longer host name */
     memcpy(mt_broker, effective->mqttBroker, strlen(effective->mqttBroker) + 1U);
 
+    const uint32_t keepalive = airngin_internal_keepalive_seconds();
+    mt_retry_us = keepalive ? keepalive * 1150000LL : 60000000LL;
     const esp_mqtt_client_config_t config = {
         .broker.address.hostname = mt_broker,
         .broker.address.port = MT_BROKER_PORT,
@@ -981,6 +985,7 @@ static esp_err_t mt_open_client(const airngin_profile *profile)
         .credentials.client_id = effective->clientId,
         .network.disable_auto_reconnect = true,
         .session.protocol_ver = MQTT_PROTOCOL_V_3_1_1,
+        .session.keepalive = (int)keepalive,
     };
 
 #if AG_DIAG
@@ -1193,7 +1198,7 @@ void airngin_transport_wifi_recovered(int64_t now)
 {
     (void)airngin_transport_stop();
     portENTER_CRITICAL(&mt_lock);
-    mt_next = now + 60000000LL;
+    mt_next = now + mt_retry_us;
     portEXIT_CRITICAL(&mt_lock);
 }
 
@@ -1314,7 +1319,7 @@ int airngin_transport_tick(bool ip, int64_t now)
 #endif
         (void)airngin_transport_stop();
         portENTER_CRITICAL(&mt_lock);
-        mt_next = now + 60000000LL;
+        mt_next = now + mt_retry_us;
         portEXIT_CRITICAL(&mt_lock);
         mt_emit_pending_events();
         return 0;
@@ -1373,9 +1378,9 @@ int airngin_transport_tick(bool ip, int64_t now)
             mt_started = false;
             mt_failed = false;
             mt_deadline = 0;
-            mt_next = now + 60000000LL;
+            mt_next = now + mt_retry_us;
             portEXIT_CRITICAL(&mt_lock);
-            AG_DIAG_E("AG_MQTT", "esp_mqtt_client_start FAILED; next attempt in 60 s");
+            AG_DIAG_E("AG_MQTT", "esp_mqtt_client_start FAILED; next attempt in %lld ms", (long long)(mt_retry_us / 1000));
         }
     }
 

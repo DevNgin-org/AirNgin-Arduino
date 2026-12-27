@@ -77,7 +77,7 @@ static void ex_apply_credentials(ex_state_t *s, int64_t now, int64_t delay_us)
  * discarded) and, on "up", nothing starts before now + the EXTERNAL reconnect delay. That single hold time
  * replaces any older one, so a reconnect scheduled for an earlier "up" can never start a stale session.
  * Host network loss is NOT broker failure: a broker failure while the network stays up keeps the normal
- * 60 s MQTT back-off inside airngin_transport_tick().
+ * configured MQTT back-off inside airngin_transport_tick().
  *
  * Credentials: a changed generation replaces the transport's client/topics before anything else can connect.
  */

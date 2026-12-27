@@ -1,4 +1,4 @@
-# AirNgin ESP32 SDK — Arduino library 1.6.2
+# AirNgin ESP32 SDK — Arduino library 1.7.0
 
 **AirNgin libraries · کتابخانه‌های ایر انجین**
 
@@ -50,7 +50,7 @@ Library Manager search name after registration: **AirNginESP32SDK**. Use `#inclu
 
 1. Install Espressif **ESP32 by Espressif Systems** in Boards Manager.
 2. `Sketch > Include Library > Add .ZIP Library...`
-3. Select `AirNginESP32SDK-1.6.2.zip`.
+3. Select the ZIP archive of the Arduino library.
 4. Open `File > Examples > AirNginESP32SDK > ManagedBasic`.
 5. Choose the matching ESP32 Dev Module and **Huge APP**. Set the registered serial, producer code and setup AP password in managed examples. For the provisioning button, wire a free input to ground through the button and set `provisionButtonPin` in the sketch.
 
@@ -99,3 +99,21 @@ See [the compile matrix and hardware acceptance steps](VALIDATION.md).
 ## [Try it yourself](examples/DualSwitch)
 
 Register ch1 and ch2 with on/off values. Turn both on, then turn ch1 off. ch2 stays on. State lives in RAM and resets on reboot.
+
+### MQTT KeepAlive (ESP32)
+
+The optional last argument of both Arduino entry points is the MQTT KeepAlive
+in seconds. Use 30–65535. Omitting it (or passing 0) keeps ESP-MQTT defaults
+and the existing 60-second broker retry. Invalid nonzero values return
+`ESP_ERR_INVALID_ARG`. The equivalent C API v4 field is
+`airngin_config_t.mqtt_keepalive_seconds`.
+
+```cpp
+// Existing external-network project, using its current credentials and handler.
+AirNgin.beginExternal(serial, producer, cloud, onCommand, nullptr, nullptr,
+                      CONFIG_AIRNGIN_EXTERNAL_RECONNECT_DELAY_MS, 30);
+```
+
+With a positive setting broker retries wait 115% of that interval (34.5 s
+for 30 s). The initial external network-up delay is independent. A new
+power-on starts a new session. KeepAlive is not a guaranteed offline deadline.

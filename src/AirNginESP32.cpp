@@ -19,7 +19,8 @@ esp_err_t AirNginESP32Class::beginManaged(const char *serial,
                                           airngin_event_handler_t eventHandler,
                                           void *userContext,
                                           const char *provisioningLabel,
-                                          const char *provisioningPassword)
+                                          const char *provisioningPassword,
+                                          uint32_t mqttKeepAliveSeconds)
 {
     airngin_config_t cfg = AIRNGIN_CONFIG_DEFAULT();
     cfg.serial = serial;
@@ -31,6 +32,7 @@ esp_err_t AirNginESP32Class::beginManaged(const char *serial,
     cfg.event_handler = eventHandler;
     cfg.user_ctx = userContext;
     cfg.cloud_credentials = nullptr;
+    cfg.mqtt_keepalive_seconds = mqttKeepAliveSeconds;
     return start_config(cfg);
 }
 
@@ -40,7 +42,8 @@ esp_err_t AirNginESP32Class::beginExternal(const char *serial,
                                            airngin_command_handler_t commandHandler,
                                            airngin_event_handler_t eventHandler,
                                            void *userContext,
-                                           uint32_t reconnectDelayMs)
+                                           uint32_t reconnectDelayMs,
+                                           uint32_t mqttKeepAliveSeconds)
 {
     airngin_config_t cfg = AIRNGIN_CONFIG_DEFAULT();
     cfg.serial = serial;
@@ -51,6 +54,7 @@ esp_err_t AirNginESP32Class::beginExternal(const char *serial,
     cfg.user_ctx = userContext;
     cfg.cloud_credentials = &cloud;
     cfg.external_reconnect_delay_ms = reconnectDelayMs;
+    cfg.mqtt_keepalive_seconds = mqttKeepAliveSeconds;
     return start_config(cfg);
 }
 

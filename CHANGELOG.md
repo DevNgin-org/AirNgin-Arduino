@@ -1,5 +1,9 @@
 # Changelog
 
+## Arduino library 1.7.0
+
+- Configure MQTT KeepAlive in managed or external mode with the optional final argument or C API v4. Existing callers retain the default timing. Explicit values from 30 to 65535 seconds use a broker retry interval of 115% of KeepAlive.
+
 ## Arduino library 1.6.2
 
 - Add DirectNetwork, a standalone example for Ethernet or manual Wi-Fi with local discovery and provisioning from the AirNgin mobile app.
